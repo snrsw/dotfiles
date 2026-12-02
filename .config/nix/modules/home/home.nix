@@ -98,7 +98,6 @@ in
     # that package is nixGL-wrapped, and a second unwrapped copy would collide
     # on bin/code.
     llm-agents.codex
-    llm-agents.gemini-cli
     claude-code-minimal
     # VCS
     ghq
@@ -106,7 +105,6 @@ in
     git-wt
     roots
     mo
-    crit
     prv
     agnt
     # Altenatives
@@ -132,7 +130,6 @@ in
     # Neovim
     ripgrep
     fd
-    lazygit
     stylua
     nil
     # # It is sometimes useful to fine-tune packages, for example, by applying
@@ -470,11 +467,6 @@ in
       # gh cli - gh-triage extension
       if not gh extension list | grep -q "k1LoW/gh-triage"
         gh extension install k1LoW/gh-triage
-      end
-
-      # gh cli - gh-dash extension
-      if not gh extension list | grep -q "dlvhdr/gh-dash"
-        gh extension install dlvhdr/gh-dash
       end
     '';
   };
