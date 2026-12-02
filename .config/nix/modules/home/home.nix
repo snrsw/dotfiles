@@ -123,6 +123,20 @@ in
     k9s
     # Cloud
     awscli2
+    # aws-sso-profiles: one ~/.aws/config profile per SSO account × role.
+    (writeShellApplication {
+      name = "aws-sso-profiles";
+      runtimeInputs = [ awscli2 jq coreutils gnused gawk findutils ];
+      text = builtins.readFile ./scripts/aws-sso-profiles.sh;
+    })
+    # eks-kube-contexts: one kubeconfig context per EKS cluster × AWS profile.
+    # kubectl comes from orbstack on darwin and from linux.nix on linux; the
+    # nixpkgs copy here only backs this script and is not added to PATH.
+    (writeShellApplication {
+      name = "eks-kube-contexts";
+      runtimeInputs = [ awscli2 kubectl coreutils gnugrep ];
+      text = builtins.readFile ./scripts/eks-kube-contexts.sh;
+    })
     google-cloud-sdk
     # azure-cli
     argo-workflows
