@@ -125,6 +125,12 @@ in
     k9s
     # Cloud
     awscli2
+    # aws-sso-profiles: one ~/.aws/config profile per SSO account × role.
+    (writeShellApplication {
+      name = "aws-sso-profiles";
+      runtimeInputs = [ awscli2 jq coreutils gnused gawk findutils ];
+      text = builtins.readFile ./scripts/aws-sso-profiles.sh;
+    })
     google-cloud-sdk
     # azure-cli
     argo-workflows
