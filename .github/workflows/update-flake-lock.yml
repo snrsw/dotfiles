@@ -1,13 +1,28 @@
+# Daily `nix flake update` for the home-manager flake, delivered as one PR on
+# automation/update-flake-lock that is refreshed in place on every run (never
+# auto-merged).
+#
+# Kill switch: disable this workflow in the Actions tab. Manual run:
+#   gh workflow run update-flake-lock.yml
 name: Update flake.lock
 
 on:
   schedule:
-    - cron: '0 0 * * *'
+    # 20:17 UTC = 05:17 JST, off the top of the hour.
+    - cron: '17 20 * * *'
   workflow_dispatch:
+
+concurrency:
+  group: update-flake-lock
+  cancel-in-progress: false
+
+env:
+  FLAKE_DIR: .config/nix/modules/home
 
 jobs:
   update:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions:
       contents: write
       pull-requests: write
@@ -17,19 +32,46 @@ jobs:
       - uses: DeterminateSystems/nix-installer-action@main
 
       - name: Update flake.lock
-        working-directory: .config/nix/modules/home
-        run: nix flake update
+        run: |
+          cp "$FLAKE_DIR/flake.lock" "$RUNNER_TEMP/flake.lock.old"
+          nix flake update --flake "./$FLAKE_DIR"
+
+      # Evaluation only: a full build would compile uncached packages (codex
+      # takes ~30 min) and darwin cannot be built on a linux runner anyway.
+      # It still fails the run, and so skips the PR, when an update removes
+      # or renames a package or option the configuration uses.
+      - name: Evaluate home configurations
+        run: |
+          for system in x86_64-linux aarch64-darwin; do
+            echo "::group::$system"
+            nix eval --impure --raw \
+              "./$FLAKE_DIR#homeConfigurations.\"$USER@$system\".activationPackage.drvPath"
+            echo
+            echo "::endgroup::"
+          done
+
+      - name: Write PR body
+        run: |
+          {
+            echo "Automated \`nix flake update\` for \`$FLAKE_DIR\`. Only \`flake.lock\` changes."
+            echo
+            bash .github/scripts/flake-lock-diff.sh "$RUNNER_TEMP/flake.lock.old" "$FLAKE_DIR/flake.lock"
+            echo
+            echo "## Verification"
+            echo "- CI evaluated the \`x86_64-linux\` and \`aarch64-darwin\` home configurations (no build)."
+            echo "- Before merging, run \`home-manager switch --flake $FLAKE_DIR --impure\` and check the tools you use."
+            echo
+            echo "Created by the [Update flake.lock](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}) workflow."
+          } > "$RUNNER_TEMP/pr-body.md"
+          cat "$RUNNER_TEMP/pr-body.md" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Create Pull Request
         uses: peter-evans/create-pull-request@v8
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
-          commit-message: "chore(nix): update flake.lock"
+          commit-message: "⬆️(home): update flake inputs"
           branch: automation/update-flake-lock
           delete-branch: true
-          title: "chore(nix): update flake.lock"
-          body: |
-            Automated update of `flake.lock` via the `nix flake update` command.
-
-            This PR was created automatically by the [Update flake.lock](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}) workflow.
-          add-paths: .config/nix/modules/home/flake.lock
+          title: "⬆️(home): update flake inputs"
+          body-path: ${{ runner.temp }}/pr-body.md
+          add-paths: ${{ env.FLAKE_DIR }}/flake.lock
