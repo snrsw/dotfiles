@@ -1,0 +1,94 @@
+# Build the home-manager configurations on both platforms, and auto-merge the
+# daily flake.lock update PR once both builds pass.
+#
+# PRs that update-flake-lock.yml opens with GITHUB_TOKEN do not trigger
+# `pull_request` workflows, so that workflow dispatches this one on
+# automation/update-flake-lock instead. The run's checks attach to the PR's
+# head commit all the same. Only such a dispatched run auto-merges; ordinary
+# PRs that touch the nix config get the build check alone.
+name: Check flake
+
+on:
+  pull_request:
+    paths:
+      - '.config/nix/**'
+      - '.github/workflows/check-flake.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: check-flake-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLAKE_DIR: .config/nix/modules/home
+  UPDATE_BRANCH: automation/update-flake-lock
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: build (${{ matrix.system }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - system: x86_64-linux
+            runner: ubuntu-latest
+          - system: aarch64-darwin
+            runner: macos-latest
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 120
+    steps:
+      # The closure (VS Code, fonts, toolchains) can outgrow the ~14 GB free on
+      # a stock ubuntu runner, so drop preinstalled SDKs this job never uses.
+      - name: Free disk space
+        if: runner.os == 'Linux'
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+
+      - uses: actions/checkout@v7
+
+      # cache.numtide.com serves llm-agents.nix packages (codex among them)
+      # prebuilt; without it codex alone compiles for ~30 min.
+      - uses: DeterminateSystems/nix-installer-action@main
+        with:
+          extra-conf: |
+            extra-substituters = https://cache.numtide.com
+            extra-trusted-public-keys = niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g=
+
+      # A real build, not just evaluation: it also catches packages that no
+      # longer compile, fetch hashes that drifted, and broken overrides.
+      - name: Build home configuration
+        run: |
+          nix build --impure --no-link --print-build-logs \
+            "./$FLAKE_DIR#homeConfigurations.\"$USER@${{ matrix.system }}\".activationPackage"
+
+  auto-merge:
+    needs: build
+    if: github.event_name == 'workflow_dispatch' && github.ref_name == 'automation/update-flake-lock'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      # Merge only what the update workflow produces: a PR whose sole change
+      # is flake.lock. A hand-edited branch stays open for review.
+      - name: Check the PR changes only flake.lock
+        run: |
+          files=$(gh pr diff "$UPDATE_BRANCH" --name-only)
+          echo "$files"
+          if [ "$files" != "$FLAKE_DIR/flake.lock" ]; then
+            echo "::error::PR changes more than $FLAKE_DIR/flake.lock; not auto-merging."
+            exit 1
+          fi
+
+      # --match-head-commit refuses the merge if the branch moved after the
+      # commit these builds tested.
+      - name: Merge
+        run: gh pr merge "$UPDATE_BRANCH" --squash --match-head-commit "$GITHUB_SHA"
