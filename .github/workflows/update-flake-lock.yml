@@ -1,8 +1,10 @@
 # Daily `nix flake update` for the home-manager flake, delivered as one PR on
-# automation/update-flake-lock that is refreshed in place on every run (never
-# auto-merged).
+# automation/update-flake-lock that is refreshed in place on every run. The PR
+# is then verified, and merged when both builds pass, by check-flake.yml.
 #
-# Kill switch: disable this workflow in the Actions tab. Manual run:
+# Kill switch: disable this workflow in the Actions tab; disable
+# check-flake.yml instead to keep the PRs but stop auto-merging them.
+# Manual run:
 #   gh workflow run update-flake-lock.yml
 name: Update flake.lock
 
@@ -26,6 +28,7 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
+      actions: write
     steps:
       - uses: actions/checkout@v7
 
@@ -36,20 +39,6 @@ jobs:
           cp "$FLAKE_DIR/flake.lock" "$RUNNER_TEMP/flake.lock.old"
           nix flake update --flake "./$FLAKE_DIR"
 
-      # Evaluation only: a full build would compile uncached packages (codex
-      # takes ~30 min) and darwin cannot be built on a linux runner anyway.
-      # It still fails the run, and so skips the PR, when an update removes
-      # or renames a package or option the configuration uses.
-      - name: Evaluate home configurations
-        run: |
-          for system in x86_64-linux aarch64-darwin; do
-            echo "::group::$system"
-            nix eval --impure --raw \
-              "./$FLAKE_DIR#homeConfigurations.\"$USER@$system\".activationPackage.drvPath"
-            echo
-            echo "::endgroup::"
-          done
-
       - name: Write PR body
         run: |
           {
@@ -58,14 +47,14 @@ jobs:
             bash .github/scripts/flake-lock-diff.sh "$RUNNER_TEMP/flake.lock.old" "$FLAKE_DIR/flake.lock"
             echo
             echo "## Verification"
-            echo "- CI evaluated the \`x86_64-linux\` and \`aarch64-darwin\` home configurations (no build)."
-            echo "- Before merging, run \`home-manager switch --flake $FLAKE_DIR --impure\` and check the tools you use."
+            echo "The [Check flake](${{ github.server_url }}/${{ github.repository }}/actions/workflows/check-flake.yml) workflow builds the \`x86_64-linux\` and \`aarch64-darwin\` home configurations and merges this PR when both pass. If a build fails, the PR stays open."
             echo
             echo "Created by the [Update flake.lock](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}) workflow."
           } > "$RUNNER_TEMP/pr-body.md"
           cat "$RUNNER_TEMP/pr-body.md" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Create Pull Request
+        id: cpr
         uses: peter-evans/create-pull-request@v8
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
@@ -75,3 +64,11 @@ jobs:
           title: "⬆️(home): update flake inputs"
           body-path: ${{ runner.temp }}/pr-body.md
           add-paths: ${{ env.FLAKE_DIR }}/flake.lock
+
+      # A PR opened with GITHUB_TOKEN triggers no `pull_request` workflows, but
+      # a dispatch does run, so start the checks (and auto-merge) explicitly.
+      - name: Run checks
+        if: steps.cpr.outputs.pull-request-operation == 'created' || steps.cpr.outputs.pull-request-operation == 'updated'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run check-flake.yml --ref automation/update-flake-lock

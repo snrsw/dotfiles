@@ -101,7 +101,15 @@
             llm-agents = llm-agents.packages.${final.stdenv.hostPlatform.system} or { };
 
             prv = prv.packages.${final.stdenv.hostPlatform.system}.default;
-            agnt = agnt.packages.${final.stdenv.hostPlatform.system}.default;
+            # agnt skips its PTY tests in the Nix build sandbox, but its skip
+            # list misses these two, which drive a real shell too and fail on
+            # linux (the darwin sandbox is off). Drop once agnt skips them.
+            agnt = agnt.packages.${final.stdenv.hostPlatform.system}.default.overrideAttrs (old: {
+              checkFlags = (old.checkFlags or [ ]) ++ [
+                "--skip=ui::tests::a_shell_that_has_not_drawn_yet_says_it_is_starting"
+                "--skip=ui::tests::the_text_area_holds_the_shell_and_what_it_printed"
+              ];
+            });
 
             direnv = prev.direnv.overrideAttrs (_: { doCheck = false; });
 
