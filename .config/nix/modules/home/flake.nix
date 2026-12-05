@@ -187,7 +187,42 @@
         # node_modules.asar.unpacked.
         ++ lib.optionals (isDarwin system) [
           (final: prev: {
-            vscode = prev.vscode.overrideAttrs (_: {
+            # Rex (Superlogical's terminal multiplexer) has no Homebrew cask and
+            # no nixpkgs package. Its Sparkle appcast publishes versioned DMGs,
+            # so pin one of those rather than the moving `latest.dmg`. To bump:
+            # take the newest <enclosure url> from
+            # https://blob.superlogical.com/public/rex-app/preview-arm64/appcast.xml
+            # and `nix store prefetch-file` it. The bundle carries the server
+            # and the `rex` CLI (Helpers/Rex Server.rex); expose the CLI on PATH
+            # so it works outside Rex terminals too.
+            rex-app = final.stdenvNoCC.mkDerivation rec {
+              pname = "rex-app";
+              version = "1.0.1-2304";
+
+              src = final.fetchurl {
+                url = "https://blob.superlogical.com/public/rex-app/preview-arm64/Rex-${version}.dmg";
+                hash = "sha256-2QbzdM45Lb2jCqrtD0g8zb1jHBNq3imL1PhdVqOjEnA=";
+              };
+
+              nativeBuildInputs = [ final._7zz ];
+              # -snl keeps the bundle's symlinks (Sparkle.framework) as links,
+              # or the code signature no longer verifies.
+              unpackPhase = ''
+                7zz x -snl "$src" -o"$TMPDIR/dmg" > /dev/null
+              '';
+              dontFixup = true;
+
+              installPhase = ''
+                app=$(find "$TMPDIR/dmg" -maxdepth 2 -name Rex.app -type d | head -1)
+                mkdir -p "$out/Applications" "$out/bin"
+                cp -R "$app" "$out/Applications/Rex.app"
+                ln -s "$out/Applications/Rex.app/Contents/Helpers/Rex Server.rex/Contents/MacOS/rex" "$out/bin/rex"
+              '';
+
+              meta.platforms = [ "aarch64-darwin" ];
+            };
+
+            vscode =prev.vscode.overrideAttrs (_: {
               postPatch = ''
                 chmod +x "Contents/Resources/app/node_modules.asar.unpacked/@vscode/ripgrep-universal/bin/darwin-arm64/rg"
               '';
