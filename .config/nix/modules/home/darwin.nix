@@ -46,22 +46,22 @@
       patches = [ ./rex/annotate-on-note.patch ];
     }
   }/annotate.lua";
-  # The fork verdict: ask about the quote in a fork of the pane's Claude
-  # session, in a split beside it. Relies on the rex-session-map.sh
-  # SessionStart hook to know the pane's session ID.
-  xdg.configFile."rex/claude_fork.lua".source = ./rex/claude_fork.lua;
+  # The "ask in a new pane" verdict: ask about the quote in a new session of
+  # the pane's agent (any program), in a split beside it, with the pane's
+  # recent output as context.
+  xdg.configFile."rex/agent_ask.lua".source = ./rex/agent_ask.lua;
   # The Rex server's PATH is minimal on macOS; hand annotate the CLI directly.
   xdg.configFile."rex/init.lua".text = ''
     ${builtins.readFile ./rex/init.lua}
-    local fork = require("claude_fork")
+    local ask = require("agent_ask")
     local annotate = require("annotate")
     local verdicts = {}
     for _, v in ipairs(annotate.defaults.verdicts) do verdicts[#verdicts + 1] = v end
-    verdicts[#verdicts + 1] = fork.label
+    verdicts[#verdicts + 1] = ask.label
     annotate.setup{
       rex = "${pkgs.rex-app}/bin/rex",
       verdicts = verdicts,
-      on_note = { [fork.label] = fork.open },
+      on_note = { [ask.label] = ask.open },
     }
   '';
 
