@@ -1,0 +1,38 @@
+--- a/annotate.lua
++++ b/annotate.lua
+@@ -128,7 +128,8 @@
+     prev, prev_at = text, os.time()
+     current = text
+     render(true)
+-    rex.exec({ REX, "do", "annotate_add", "quote=" .. text }) -- runs on this machine
++    rex.exec({ REX, "do", "annotate_add", "quote=" .. text,
++      "session_id=" .. ctx.session_id, "block_id=" .. ctx.block_id }) -- runs on this machine
+     current = nil
+     render(true)
+   end
+@@ -200,7 +201,7 @@
+     name = "annotate_add",
+     title = "Annotate: Add Note to Copied Text",
+     category = "Annotate",
+-    args = { quote = "string?", note = "string?" },
++    args = { quote = "string?", note = "string?", session_id = "string?", block_id = "string?" },
+     run = function(ctx, args)
+       local quote = args.quote
+       if not quote then
+@@ -215,6 +216,16 @@
+ 
+       local note = args.note or ask(quote)
+       if note == nil then return end
++      -- a verdict bound in setup{ on_note = { [verdict] = fn } } runs fn
++      -- instead of saving a note. Annotate mode passes the pane the text
++      -- came from; otherwise it is the focused one.
++      local handler = opts.on_note and opts.on_note[note]
++      if handler then
++        return handler({
++          session_id = args.session_id or ctx.session_id,
++          block_id = args.block_id or ctx.block_id,
++        }, quote)
++      end
+       return { count = add(quote, note) }
+     end,
+   }
