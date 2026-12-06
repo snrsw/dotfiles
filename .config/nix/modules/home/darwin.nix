@@ -31,18 +31,38 @@
   # loads rex-annotate (annotate terminal output, hand the notes to an agent).
   # annotate.lua is pinned to a reviewed commit: Rex runs it with the user's
   # privileges, so re-read it before bumping `rev`.
+  # ./rex/annotate-on-note.patch adds setup{ on_note = { [verdict] = fn } } so
+  # a verdict can run an action instead of saving a note, and has annotate
+  # mode pass the pane the text came from. Re-check it applies when bumping.
   xdg.configFile."rex/annotate.lua".source = "${
-    pkgs.fetchFromGitHub {
-      owner = "alecharmon";
-      repo = "rex-annotate";
-      rev = "cc81ffb849f883ec32f490f46ea546fb8891635c";
-      hash = "sha256-15+opuhDA5PNm//kZ9NdNCqhQSr1YwkzwdA/RfLL7vo=";
+    pkgs.applyPatches {
+      name = "rex-annotate-patched";
+      src = pkgs.fetchFromGitHub {
+        owner = "alecharmon";
+        repo = "rex-annotate";
+        rev = "cc81ffb849f883ec32f490f46ea546fb8891635c";
+        hash = "sha256-15+opuhDA5PNm//kZ9NdNCqhQSr1YwkzwdA/RfLL7vo=";
+      };
+      patches = [ ./rex/annotate-on-note.patch ];
     }
   }/annotate.lua";
+  # The "ask in a new pane" verdict: ask about the quote in a new session of
+  # the pane's agent (any program), in a split beside it, with the pane's
+  # recent output as context.
+  xdg.configFile."rex/agent_ask.lua".source = ./rex/agent_ask.lua;
   # The Rex server's PATH is minimal on macOS; hand annotate the CLI directly.
   xdg.configFile."rex/init.lua".text = ''
     ${builtins.readFile ./rex/init.lua}
-    require("annotate").setup{ rex = "${pkgs.rex-app}/bin/rex" }
+    local ask = require("agent_ask")
+    local annotate = require("annotate")
+    local verdicts = {}
+    for _, v in ipairs(annotate.defaults.verdicts) do verdicts[#verdicts + 1] = v end
+    verdicts[#verdicts + 1] = ask.label
+    annotate.setup{
+      rex = "${pkgs.rex-app}/bin/rex",
+      verdicts = verdicts,
+      on_note = { [ask.label] = ask.open },
+    }
   '';
 
   # nixpkgs has no darwin ghostty build; take the cask.
