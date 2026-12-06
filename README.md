@@ -1,6 +1,8 @@
 dotfiles
 ===
 
+[![Check flake](https://github.com/snrsw/dotfiles/actions/workflows/check-flake.yml/badge.svg)](https://github.com/snrsw/dotfiles/actions/workflows/check-flake.yml)
+
 # Setup Instructions
 
 ## Install Nix package manager
