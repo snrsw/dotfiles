@@ -10,8 +10,8 @@
 
 local M = {}
 
-M.label = "↪ fork して別ペインで聞く"
-M.questions = { "詳しく説明して", "なぜこうなる？", "他の選択肢は？", "具体例を見せて" }
+M.label = "↪ ask in a forked session"
+M.questions = { "explain this in more detail", "why is this so?", "what are the alternatives?", "show me an example" }
 
 local function state_file(block_id)
   local dir = (os.getenv("XDG_STATE_HOME") or (os.getenv("HOME") .. "/.local/state")) .. "/rex-claude"
@@ -36,14 +36,14 @@ function M.open(target, quote)
 
   local picked = rex.ui.pick{
     title = "Ask (fork)",
-    placeholder = "この部分について質問",
+    placeholder = "ask about this part",
     items = M.questions,
     allow_other = true,
   }
   if picked == nil then return end
   local question = type(picked) == "table" and picked.text or picked
 
-  local prompt = "上の会話のこの部分について質問です:\n\n> "
+  local prompt = "A question about this part of the conversation above:\n\n> "
     .. quote:gsub("\n", "\n> ") .. "\n\n" .. question
 
   local split, err = rex.session.new_split{
