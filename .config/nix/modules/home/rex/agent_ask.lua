@@ -13,6 +13,10 @@ M.questions = { "explain this in more detail", "why is this so?", "what are the 
 M.context_lines = 200
 -- A pane at a shell prompt has no agent to ask.
 M.shells = { sh = true, bash = true, zsh = true, fish = true, nu = true, login = true }
+-- Launchers that host an agent but don't take a prompt argument themselves
+-- (agnt's TUI shows Claude/Codex sessions; `agnt <prompt>` is a CLI error).
+-- Ask the agent they host instead.
+M.launchers = { agnt = "claude" }
 
 local T = "com.superlogical.terminal"
 
@@ -52,6 +56,7 @@ function M.open(target, quote)
   if not prog or prog == "" or M.shells[prog] then
     error("agent_ask: no agent is running in this pane")
   end
+  prog = M.launchers[prog] or prog
 
   local picked = rex.ui.pick{
     title = "Ask (" .. prog .. ")",
