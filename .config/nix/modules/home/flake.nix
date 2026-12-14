@@ -222,6 +222,34 @@
               meta.platforms = [ "aarch64-darwin" ];
             };
 
+            # Paco (clipboard manager) has no Homebrew cask or nixpkgs package
+            # either; pinned the same way as Rex. To bump: take the newest
+            # <enclosure url> from https://paco-assets.kiok.jp/appcast.xml
+            # (version is <shortVersionString>-<sparkle:version>).
+            paco-app = final.stdenvNoCC.mkDerivation rec {
+              pname = "paco-app";
+              version = "1.0.1-11";
+
+              src = final.fetchurl {
+                url = "https://paco-assets.kiok.jp/releases/Paco-${version}.dmg";
+                hash = "sha256-ZZ1+m+ppMnkaYjvgUsJ6rQWwDF/SSAdhnXH90APSfY4=";
+              };
+
+              nativeBuildInputs = [ final._7zz ];
+              # -snl: see rex-app.
+              unpackPhase = ''
+                7zz x -snl "$src" -o"$TMPDIR/dmg" > /dev/null
+              '';
+              dontFixup = true;
+
+              installPhase = ''
+                mkdir -p "$out/Applications"
+                cp -R "$TMPDIR/dmg/Paco.app" "$out/Applications/Paco.app"
+              '';
+
+              meta.platforms = [ "aarch64-darwin" ];
+            };
+
             vscode =prev.vscode.overrideAttrs (_: {
               postPatch = ''
                 chmod +x "Contents/Resources/app/node_modules.asar.unpacked/@vscode/ripgrep-universal/bin/darwin-arm64/rg"
