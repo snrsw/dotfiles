@@ -7,7 +7,6 @@
   home.homeDirectory = "/Users/${username}";
 
   home.packages = [
-    pkgs.raycast
     # orbstack bundles kubectl, so no separate kubectl entry is needed here.
     pkgs.orbstack
     # Claude Desktop app only (no bin/claude wrapper to avoid conflict with claude-code CLI)
@@ -29,6 +28,8 @@
     pkgs.brewCasks.cotypist
     # Rex.app plus the `rex` CLI; see the rex-app overlay in flake.nix.
     pkgs.rex-app
+    # Clipboard manager; see the paco-app overlay in flake.nix.
+    pkgs.paco-app
   ];
 
   # Nix pins Rex's version, and the app lives in the read-only store, so
@@ -38,6 +39,12 @@
   # Same for Claude Duet, which also installs updates by default. Bump with
   # `nix flake update brew-api`.
   targets.darwin.defaults."com.anthropic.aibo.macOS" = {
+    SUEnableAutomaticChecks = false;
+    SUAutomaticallyUpdate = false;
+  };
+
+  # Same for Paco. Bump via flake.nix.
+  targets.darwin.defaults."jp.kiok.paco" = {
     SUEnableAutomaticChecks = false;
     SUAutomaticallyUpdate = false;
   };
