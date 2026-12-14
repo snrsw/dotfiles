@@ -62,19 +62,8 @@
       isDarwin = system: lib.hasSuffix "darwin" system;
 
       # Tools with no nixpkgs package, installed from an upstream release
-      # archive. Asset naming is not uniform — `mo` ships .zip on darwin but
-      # .tar.gz on linux — so record the exact asset name and unpacked hash
-      # per system rather than deriving either.
-      moAsset = {
-        aarch64-darwin = {
-          name = "mo_v0.20.1_darwin_arm64.zip";
-          hash = "sha256-MUUOR2sHdNUJXpHHeyQYFyRWX1Fm6DbQybJeh8CQHZc=";
-        };
-        x86_64-linux = {
-          name = "mo_v0.20.1_linux_amd64.tar.gz";
-          hash = "sha256-RQ2ZZcN0MARlrdxKswfIDNaXoDbR7QNpHrCJ5xh25Ew=";
-        };
-      };
+      # archive. Record the exact asset name and unpacked hash per system rather
+      # than deriving either.
       newrelicAsset = {
         aarch64-darwin = {
           name = "newrelic-cli_0.111.7_Darwin_arm64.tar.gz";
@@ -112,21 +101,6 @@
             });
 
             direnv = prev.direnv.overrideAttrs (_: { doCheck = false; });
-
-            mo = final.stdenv.mkDerivation rec {
-              pname = "mo";
-              version = "0.20.1";
-
-              src = final.fetchzip {
-                url = "https://github.com/k1LoW/mo/releases/download/v${version}/${moAsset.${final.stdenv.hostPlatform.system}.name}";
-                hash = moAsset.${final.stdenv.hostPlatform.system}.hash;
-                stripRoot = false;
-              };
-
-              installPhase = ''
-                install -Dm755 mo $out/bin/mo
-              '';
-            };
 
             newrelic-cli = final.stdenv.mkDerivation rec {
               pname = "newrelic-cli";

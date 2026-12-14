@@ -104,7 +104,6 @@ in
     git-secrets
     git-wt
     roots
-    mo
     prv
     agnt
     # Altenatives

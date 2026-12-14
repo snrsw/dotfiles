@@ -12,8 +12,8 @@ should not "correct" these without asking.
   is why `targets.genericLinux.enable` and nixGL are needed at all — on NixOS both
   would be wrong.
 - **Architecture: x86_64-linux only.** aarch64-linux was offered and declined, so
-  `systems` lists two entries. Adding arm64 later means adding its `mo` and
-  `newrelic-cli` release assets to the per-system tables in flake.nix.
+  `systems` lists two entries. Adding arm64 later means adding its
+  `newrelic-cli` release asset to the per-system table in flake.nix.
 - **Scope: full desktop parity** — VS Code, ghostty, and fonts are ported, not just
   the CLI set. This is what pulls in nixGL and `fonts.fontconfig.enable`.
 - **nixGL wrapper: `mesa`** (nixGL's `nixGLIntel`, which covers Intel and AMD).
