@@ -21,11 +21,11 @@
     "brew-api": {
       "flake": false,
       "locked": {
-        "lastModified": 1797134098,
-        "narHash": "sha256-9gq/1u33wPzJYpFYnBC//gPg1LbiG7GS+Pi1jbYyrxc=",
+        "lastModified": 1797236939,
+        "narHash": "sha256-IDVoUXe7frplO9JCp1ot2BXmWTMZU6qGvBhBUh77SbY=",
         "owner": "BatteredBunny",
         "repo": "brew-api",
-        "rev": "64308e65ef5f6e9732d9741791c3638bbc516848",
+        "rev": "8e8dc41bf07a8b110f7d8e195b680c2b828ca308",
         "type": "github"
       },
       "original": {
@@ -175,11 +175,11 @@
         "systems": "systems"
       },
       "locked": {
-        "lastModified": 1797150511,
-        "narHash": "sha256-Qb85mVVpGTe0rdyvCIMJ13KAW14Akcq2rymAQTdLVW4=",
+        "lastModified": 1797237067,
+        "narHash": "sha256-dmCAOMO3WN0O1I0+2/avADdnbEGOLUbAqL8GPfSUIRY=",
         "owner": "numtide",
         "repo": "llm-agents.nix",
-        "rev": "052433e2af2b3e38deb20f4a108a7668e53b71db",
+        "rev": "92ed3c3ffc6ce4331415c5167b7f84068b9a4d46",
         "type": "github"
       },
       "original": {
@@ -234,11 +234,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796554698,
-        "narHash": "sha256-HD+gzu9E9NDrh3T5CaZiCwP5JRKhu3PpNLgGcw9EtDk=",
+        "lastModified": 1797180189,
+        "narHash": "sha256-hhm/mu8BU4J3NYffSz8I7B/NChaKE8M5kbU0f/xFMGY=",
         "owner": "nix-community",
         "repo": "nix-index-database",
-        "rev": "8b44a868d76dad6f757029e918541b3803a3539d",
+        "rev": "994c41041a6b4f1e58d01fe07f69a881553678e7",
         "type": "github"
       },
       "original": {
@@ -349,12 +349,12 @@
         "nixpkgs": "nixpkgs_5"
       },
       "locked": {
-        "lastModified": 1797095100,
-        "narHash": "sha256-eMn21cl5okr9Q7j65yx9nEDHfbzKZhilZcRcnzubxd0=",
-        "rev": "ecb5e3ff00fd96889ba3c431c62f5413ceb1a1e6",
-        "revCount": 69,
+        "lastModified": 1797173469,
+        "narHash": "sha256-QI3cpHja80Z769pE2eqm3a8/fkbVfwq01p5QpE7/ngQ=",
+        "rev": "0d220a2d125f41fd8da45431fc99e632a348e82b",
+        "revCount": 71,
         "type": "tarball",
-        "url": "https://api.flakehub.com/f/pinned/snrsw/prv/0.0.8/01a26b37-cfd9-7eb0-925c-38187983c64a/source.tar.gz"
+        "url": "https://api.flakehub.com/f/pinned/snrsw/prv/0.0.9/01a26fe3-9c0e-7922-9627-2820343119b8/source.tar.gz"
       },
       "original": {
         "type": "tarball",
