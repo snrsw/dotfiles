@@ -4,6 +4,9 @@
 # in home.nix; linux.nix is this file's counterpart.
 
 {
+  # Daily pull + switch that catches up after the Mac was off.
+  imports = [ ./auto-switch.nix ];
+
   home.homeDirectory = "/Users/${username}";
 
   home.packages = [
