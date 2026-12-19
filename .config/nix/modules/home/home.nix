@@ -330,7 +330,6 @@ in
     enable = true;
     profiles.default = {
       extensions = with pkgs.vscode-extensions; [
-            github.copilot
             github.github-vscode-theme
             pkief.material-icon-theme
             ms-vscode-remote.remote-containers
