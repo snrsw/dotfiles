@@ -98,6 +98,8 @@ in
     # that package is nixGL-wrapped, and a second unwrapped copy would collide
     # on bin/code.
     llm-agents.codex
+    # antigravity-cli: Google Antigravity's terminal agent, run as `agy`.
+    llm-agents.antigravity-cli
     claude-code-minimal
     # VCS
     ghq
