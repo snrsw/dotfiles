@@ -145,3 +145,13 @@ should not "correct" these without asking.
 - **Context**: Google's Antigravity CLI (`agy`) should be on PATH on both platforms. Upstream documents only a `curl | bash` installer, which home-manager cannot pin or update.
 - **Decision**: Install `llm-agents.antigravity-cli` from numtide/llm-agents.nix, the input that already supplies codex.
 - **Rationale**: Both llm-agents.nix and nixpkgs package the same upstream release tarballs for `aarch64-darwin` and `x86_64-linux`. llm-agents.nix follows releases faster (1.5.30 at the current lock versus 1.5.21 in the locked nixpkgs and 1.5.29 on nixos-unstable), `cache.numtide.com` already serves its builds in CI, and its darwin build checks Google's code signature. The daily `nix flake update` moves it like codex. Rejected: nixpkgs `antigravity-cli` (lags behind releases) and the upstream installer script (unpinned, writes outside the Nix store).
+
+## DR: Agent config audit against December 2026 guidance
+- **Date**: 2026-12-30
+- **Context**: An audit of the Claude Code and Codex setup against Anthropic's and OpenAI's current guidance. The user approved seven fixes plus the simplification items.
+- **Decision**: Secrets and irreversible git commands are denied, and `git push`, `git restore` and `gh pr merge` ask first. Effort defaults to `medium` and fast mode is opt-in per session. Agent teams are off.
+- **Decision**: `~/.codex/config.toml` is merged from a declared subset, not replaced, because Codex keeps its own state there. The home directory is no longer a trusted project. `~/.codex/hooks.json` is replaced on every switch, which drops the Orca hooks; Orca is no longer installed.
+- **Decision**: `pr-change-map` and `pr-dependency-review` keep their own copies of the shared scripts, and `scripts/check-agent-config.sh` fails when they differ. Each skill has to work alone, so a shared directory or a symlink would break it under Codex.
+- **Decision**: `issue-resolver` gains an opt-in final-review mode. The scored loops stay the default until its ledger holds a comparison over at least 5 issues.
+- **Consequence**: An unattended run stops at `git push`, including `issue-loop` and `issue-resolver` opening draft PRs. Remove the two push rules from `permissions.ask` if that costs more than it protects.
+- **Not done**: The Bash sandbox stays off. Its effect on the Nix daemon, `gh` and SSH was not tested. The new evals for `okf`, `commit-message` and `pr-body` were written but not run.
