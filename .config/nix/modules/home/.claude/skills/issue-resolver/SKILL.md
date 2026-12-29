@@ -37,6 +37,10 @@ stage can run **spikes** to resolve unknowns with evidence instead of guesswork.
 7. open a DRAFT PR (never merge); report final scores and any blocked axis
 ```
 
+**Final-review mode (opt-in, on trial).** When the user asks for "final-review
+mode", read `references/final-review.md` and follow it: one independent check of
+the finished change replaces both scored loops. Otherwise run the loops below.
+
 ## Mechanism mapping (read this first)
 
 Orchestration runs on `Agent`-tool fan-out — the no-Workflow-engine decision is
