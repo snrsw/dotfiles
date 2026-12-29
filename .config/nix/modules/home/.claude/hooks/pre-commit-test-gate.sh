@@ -6,7 +6,9 @@ set -u
 
 command -v jq >/dev/null 2>&1 || exit 0
 input=$(cat)
-cmd=$(printf '%s' "$input" | jq -r '.tool_input.command // empty')
+# Claude Code sends the command as a string; accept an argv array too, since
+# Codex runs this same script (see ../../.codex/hooks.json).
+cmd=$(printf '%s' "$input" | jq -r '.tool_input.command // empty | if type == "array" then join(" ") else . end')
 
 # Only unquoted tokens count: text inside -m "..." or echo '...' must
 # neither trigger the gate nor bypass it via --no-verify in a message.
@@ -16,17 +18,32 @@ cmd=$(printf '%s' "$input" | jq -r '.tool_input.command // empty')
 # heredoc bodies are not lexed.
 cmd_unquoted=$(printf '%s' "$cmd" | sed -E "s/'[^']*'|\"[^\"]*\"//g")
 
-# Word boundary after "commit" so commit-graph/commit-tree don't match.
-printf '%s\n' "$cmd_unquoted" | grep -qE 'git[[:space:]]+commit([^-[:alnum:]]|$)' || exit 0
+# Git accepts global options before the subcommand (`git -C dir commit`,
+# `git -c k=v commit`, `git --no-pager commit`); skip over them. The word
+# boundary after "commit" keeps commit-graph/commit-tree from matching.
+git_opts='([[:space:]]+(-[Cc][[:space:]]+[^[:space:]]+|--(git-dir|work-tree|namespace)[[:space:]]+[^[:space:]]+|-[^[:space:]]+))*'
+commit_re="git${git_opts}[[:space:]]+commit([^-[:alnum:]]|\$)"
+printf '%s\n' "$cmd_unquoted" | grep -qE "$commit_re" || exit 0
 
 # Escape hatch (same as native git hooks) — only when --no-verify sits on
 # the same command segment as the git commit invocation.
-if printf '%s\n' "$cmd_unquoted" | tr ';|&' '\n' | grep -E 'git[[:space:]]+commit([^-[:alnum:]]|$)' | grep -q -- '--no-verify'; then
+if printf '%s\n' "$cmd_unquoted" | tr ';|&' '\n' | grep -E "$commit_re" | grep -q -- '--no-verify'; then
   exit 0
 fi
 
 cwd=$(printf '%s' "$input" | jq -r '.cwd // empty')
 [ -n "$cwd" ] && cd "$cwd" 2>/dev/null
+
+# `git -C dir commit` commits in dir, so test dir rather than the session's
+# cwd. A path this script cannot resolve (e.g. an unexpanded variable) fails
+# open: testing some other project would be worse than not testing.
+target=$(printf '%s\n' "$cmd" | tr ';|&' '\n' | grep -E '[[:space:]]commit([^-[:alnum:]]|$)' \
+  | sed -nE "s/^.*git[[:space:]]+-C[[:space:]]+('([^']*)'|\"([^\"]*)\"|([^[:space:]]+)).*$/\2\3\4/p" | head -1)
+if [ -n "$target" ]; then
+  # shellcheck disable=SC2088 # matching a literal, unexpanded ~/ on purpose
+  case "$target" in "~/"*) target="$HOME/${target#??}" ;; esac
+  cd "$target" 2>/dev/null || exit 0
+fi
 
 detect_test_command() {
   if [ -f justfile ] && command -v just >/dev/null 2>&1 \
