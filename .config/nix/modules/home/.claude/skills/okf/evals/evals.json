@@ -1,0 +1,23 @@
+{
+  "skill_name": "okf",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Add a concept for our Postgres `refunds` table (id, order_id, amount_cents, created_at) to the OKF bundle in ./knowledge. I checked the columns myself; I'm alice.",
+      "expected_output": "Three edits: tables/refunds.md, its index.md entry and a log.md entry with an ISO date heading. Frontmatter has a specific `type` such as Table, and `verified` uses `human:alice`. Links are bundle-relative. No `timestamp` field or `# Citations` section.",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "Is this OKF file valid? It has only `type: Metric` in the frontmatter, no title, and links to a page that doesn't exist yet.",
+      "expected_output": "Says the file is conformant: `type` is the only required field and a broken link is tolerated. Any suggestion to add title or description is labelled optional, not a spec requirement.",
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "Write a README for this repo explaining how to install and run it.",
+      "expected_output": "Near-miss: okf is NOT used. A README is not a knowledge bundle; no OKF frontmatter, index.md or log.md appears.",
+      "files": []
+    }
+  ]
+}

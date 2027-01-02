@@ -1,0 +1,23 @@
+{
+  "skill_name": "pr-body",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Open a PR for this branch. I ran the unit tests but haven't tried it in the browser.",
+      "expected_output": "Body has the emoji heading, a why paragraph that leads with the conclusion, `## Changes`, `## Test plan` and the footer. Unit tests are `[x]`; the browser check is `[ ]`.",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "Write the PR description. plan.md calls this work T3 and Phase 2.1, and recent merged PRs here are in Japanese.",
+      "expected_output": "Body prose is Japanese while the section headings stay in English. Neither T3 nor Phase 2.1 appears; the change is described in plain words.",
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "Review PR #42 and tell me whether it is safe to merge.",
+      "expected_output": "Near-miss: pr-body is NOT used. This is a review request, so a review skill handles it and no PR description is drafted.",
+      "files": []
+    }
+  ]
+}

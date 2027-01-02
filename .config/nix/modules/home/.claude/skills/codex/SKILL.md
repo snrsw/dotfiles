@@ -1,91 +1,47 @@
 ---
 name: codex
-description: Use OpenAI Codex CLI to run AI-powered coding tasks in the terminal. Use when the user wants to run codex, delegate a task to codex, use codex exec for non-interactive runs, review code with codex, or apply codex-generated diffs.
+description: Use OpenAI Codex CLI to run AI-powered coding tasks in the terminal. Use when the user wants to run codex, delegate a task to codex, use codex exec for non-interactive runs, or review code with codex.
 ---
 
 # Codex CLI
 
-## Overview
+Codex is a second coding agent, on a different model. Reach for it to get an
+independent review, or to hand off a self-contained task.
 
-Codex CLI is an AI coding agent that runs in the terminal. It can read, write, and execute code in a sandboxed environment.
+Its flags change between releases. The commands below were checked against
+codex-cli 0.180.0; if one is rejected, trust `codex <command> --help` over this
+file.
 
-## Common Commands
-
-### Interactive session
-```sh
-codex [PROMPT]
-```
-Starts an interactive TUI session. Optionally pass an initial prompt.
-
-### Non-interactive (scripted) execution
-```sh
-codex exec [OPTIONS] [PROMPT]
-```
-Runs a task non-interactively. Useful for automation or piping output.
+## Review
 
 ```sh
-echo "refactor this function to use early returns" | codex exec -
+codex review --uncommitted        # staged, unstaged and untracked changes
+codex review --base main          # this branch against main
+codex review --commit <sha>
+codex review "<instructions>"     # e.g. the spec to check the change against
 ```
 
-### Code review
+## Delegate a task
+
 ```sh
-codex review
-# or non-interactively:
-codex exec review
+codex exec -s read-only "explain how auth tokens are refreshed"
+codex exec -s workspace-write "add tests for src/parser.ts; run them"
+codex exec -s workspace-write - < prompt.md
 ```
-Runs a code review against the current repository.
 
-### Apply latest diff
+- Codex starts with no knowledge of this conversation. State the goal, the
+  constraints, and how to tell it worked.
+- Pick the narrowest sandbox that can do the job. Never pass a
+  `--dangerously-*` flag unless the user asks for it by name.
+- `-o <file>` saves the final message; `-C <dir>` sets the working directory;
+  `--worktree` keeps the edits out of the current checkout.
+- Leave the model and effort to the user's config. Override with `-m` or
+  `--effort` only when asked.
+- Edits land directly in the working tree. Read the diff before reporting the
+  task as done.
+
+## Continue a session
+
 ```sh
-codex apply   # alias: codex a
+codex exec resume --last "now handle the empty-input case"
 ```
-Applies the latest diff produced by the Codex agent as a `git apply` to the local working tree.
-
-### Resume / fork a session
-```sh
-codex resume          # pick from previous sessions
-codex resume --last   # continue most recent session
-codex fork --last     # fork most recent session into a new one
-```
-
-## Key Options
-
-| Flag | Description |
-|------|-------------|
-| `--full-auto` | Low-friction mode: workspace-write sandbox, ask on-request approval |
-| `-s, --sandbox <MODE>` | `read-only`, `workspace-write`, or `danger-full-access` |
-| `-a, --ask-for-approval <POLICY>` | `untrusted`, `on-request`, `never` |
-| `--search` | Enable live web search for the model |
-| `-c key=value` | Override config (e.g. `-c model="o3"`) |
-| `-C, --cd <DIR>` | Set working directory for the agent |
-
-## Workflow Integration
-
-### Running a focused task non-interactively
-```sh
-codex exec --full-auto "add docstrings to all public functions in src/"
-```
-
-### Applying changes after review
-```sh
-codex exec "fix the null check bug in auth.go"
-codex apply
-```
-
-### Using with a specific model
-```sh
-codex -c model="o3" "optimize the database query in user_service.py"
-```
-
-## Sandbox Modes
-
-- **read-only**: Agent can only read files (safest)
-- **workspace-write**: Agent can read and write within the workspace (recommended for most tasks)
-- **danger-full-access**: No restrictions (use only in fully isolated environments)
-
-## Tips
-
-- Use `codex exec` for automation pipelines or when you want output captured
-- Use `codex resume --last` to continue a previous session if interrupted
-- Pass prompts via stdin for complex, multi-line instructions
-- `--full-auto` is the most convenient mode for trusted tasks in a workspace

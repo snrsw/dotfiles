@@ -1,0 +1,23 @@
+{
+  "skill_name": "commit-message",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Commit this: I renamed `calcTot` to `calculateTotal` across 14 files, nothing else changed.",
+      "expected_output": "Uses the 🧹 tidy type, because an IDE could do the rename mechanically even across files. The subject is one line, names `calculateTotal`, and carries one meaning.",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "Commit the staged changes: a new CSV export endpoint, its tests, and the csv library it needs.",
+      "expected_output": "One commit with the ✨ feat type; tests and dependency fold into it. The body, if present, leads with why. Any performance claim is marked as unmeasured.",
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "Commit everything: a fix for the null crash in order processing, plus an unrelated README typo.",
+      "expected_output": "Splits the work into two commits (🐛 and 📝) instead of one combined message, or proposes that split before committing.",
+      "files": []
+    }
+  ]
+}

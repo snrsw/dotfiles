@@ -248,10 +248,6 @@ in
   #  /etc/profiles/per-user/snrsw/etc/profile.d/hm-session-vars.sh
   #
 
-  home.sessionVariables = {
-    CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS = "1";
-  };
-
   # Claude Code's interactive setting toggles (e.g. `/effort`) persist to
   # ~/.claude/settings.json. A home.file symlink points into the read-only Nix
   # store, so those writes fail. Install a writable COPY instead: `/effort` and
@@ -262,6 +258,22 @@ in
     $DRY_RUN_CMD rm -f "$HOME/.claude/settings.json"
     $DRY_RUN_CMD cp ${./.claude/settings.json} "$HOME/.claude/settings.json"
     $DRY_RUN_CMD chmod u+w "$HOME/.claude/settings.json"
+  '';
+
+  # Codex, like Claude Code, writes to its own config: /model, trust prompts and
+  # hook approvals all land in ~/.codex. So neither file can be a store symlink.
+  # config.toml is merged, because most of it is Codex's own state; hooks.json is
+  # replaced, because it holds nothing but hooks. Codex asks for a changed hook
+  # to be trusted again before it runs it.
+  home.activation.codexConfigWritable = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    $DRY_RUN_CMD mkdir -p "$HOME/.codex"
+    $DRY_RUN_CMD ${
+      pkgs.python3.withPackages (ps: [ ps.tomlkit ])
+    }/bin/python3 ${./.codex/merge_config.py} \
+      ${./.codex/config.toml} "$HOME/.codex/config.toml" --untrust "$HOME"
+    $DRY_RUN_CMD rm -f "$HOME/.codex/hooks.json"
+    $DRY_RUN_CMD cp ${./.codex/hooks.json} "$HOME/.codex/hooks.json"
+    $DRY_RUN_CMD chmod u+w "$HOME/.codex/hooks.json"
   '';
 
   home.activation.installClaudeCodeSetupPlugin = lib.hm.dag.entryAfter [ "writeBoundary" ] ''

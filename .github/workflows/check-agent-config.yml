@@ -1,0 +1,24 @@
+# Test the Claude Code / Codex hooks and skill scripts, and fail when the
+# scripts shared by two skills drift apart. Read-only.
+name: Check agent config
+
+on:
+  pull_request:
+    paths:
+      - '.config/nix/modules/home/.claude/**'
+      - '.config/nix/modules/home/.codex/**'
+      - '.config/nix/modules/home/tests/**'
+      - 'scripts/check-agent-config.sh'
+      - '.github/workflows/check-agent-config.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - run: scripts/check-agent-config.sh

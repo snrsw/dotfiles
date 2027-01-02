@@ -1,0 +1,9 @@
+# Declared Codex defaults. home.nix merges these into ~/.codex/config.toml on
+# every switch and leaves every other key (trusted projects, plugins, notices)
+# to Codex. sandbox_mode and approval_policy are left unset on purpose: setting
+# them would also loosen what Codex picks for untrusted projects.
+model = "gpt-6.1-sol"
+model_reasoning_effort = "low"
+personality = "pragmatic"
+approvals_reviewer = "auto_review"
+web_search = "live"
